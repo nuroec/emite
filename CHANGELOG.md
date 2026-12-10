@@ -7,6 +7,9 @@ Todos los cambios relevantes del SDK oficial de TypeScript/JavaScript para la AP
 - Agregado `CHANGELOG.md` en el paquete publicado (`files` en `package.json`).
 - Configurada la publicacion autonoma del paquete mediante **npm Trusted Publishing (OIDC)** desde `.github/workflows/sdk-typescript.yml` (`environment: npm`).
 
+### Corregido
+- Fallback a `node:crypto` `webcrypto.subtle` en `verifyWebhookSignatureAsync` cuando `globalThis.crypto.subtle` no esta expuesto globalmente (compatibilidad Node.js 18).
+
 ## [1.0.1] - 2026-12-10
 ### Corregido
 - Soporte explicito en `validarIdentificacionEcuador` para RUCs societarios modernos S.A.S. fuera del algoritmo Modulo 11 legado (por ejemplo `1793212860001`), exponiendo `modulo11LegadoValido`.

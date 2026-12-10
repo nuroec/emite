@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual, webcrypto } from 'node:crypto';
 import { EmiteWebhookError } from './errors.js';
 
 export type WebhookHeaderInput = Headers | Record<string, string | string[] | undefined>;
@@ -213,7 +213,7 @@ function calcularHmacNode(secret: string, data: Uint8Array): Uint8Array {
 }
 
 async function calcularHmacWebCrypto(secret: string, data: Uint8Array): Promise<Uint8Array> {
-  const subtle = globalThis.crypto?.subtle;
+  const subtle = globalThis.crypto?.subtle ?? webcrypto?.subtle;
   if (!subtle) {
     throw new EmiteWebhookError(
       'CRYPTO_UNAVAILABLE',
