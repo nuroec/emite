@@ -97,7 +97,7 @@ describe('Emision de los 6 comprobantes y recursos B2B', () => {
     expect(req?.url).toBe('https://api.emite.ec/api/v1/b2b/comprobantes/factura');
     expect(req?.headers.get('X-API-Key')).toBe('12.secreto-prueba');
     expect(req?.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/i);
-    expect(req?.headers.get('User-Agent')).toContain('emite-sdk-ts/1.0.1 (pos-test/2.0)');
+    expect(req?.headers.get('User-Agent')).toContain('emite-sdk-ts/1.0.2 (pos-test/2.0)');
     expect(req?.body.ambiente).toBe(1);
     expect(req?.body.referencia_externa).toBe('ORD-2026-001');
     expect(req?.body.tiempo_espera_sri).toBe(5);
