@@ -7,10 +7,10 @@
   "homepage": "https://developers.emite.ec/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/emite-ec/emite-sdk-js.git"
+    "url": "git+https://github.com/nuroec/emite.git"
   },
   "bugs": {
-    "url": "https://github.com/emite-ec/emite-sdk-js/issues",
+    "url": "https://github.com/nuroec/emite/issues",
     "email": "soporte@emite.ec"
   },
   "type": "module",

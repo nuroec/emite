@@ -232,6 +232,8 @@ redondearSri(1.005, 2); // 1.01 (HALF_UP estricto sin sesgo IEEE-754)
 ## Enlaces y soporte oficial
 
 - Portal de Desarrolladores: https://developers.emite.ec/
+- Repositorio oficial en GitHub: https://github.com/nuroec/emite
+- Reporte de errores (Issues): https://github.com/nuroec/emite/issues
 - Especificacion OpenAPI 3.1 publica: https://developers.emite.ec/openapi.json
 - Coleccion Postman v2.1: https://developers.emite.ec/downloads/emite-b2b-api.postman_collection.json
 - Contexto para IAs (`llms.txt`): https://developers.emite.ec/llms.txt
