@@ -224,10 +224,14 @@ const datos = parsearClaveAcceso('1012202601179321286000120010010000000011234567
 // { fechaEmision: '2026-12-10', tipoComprobante: '01', rucEmisor: '1793212860001', serie: '001-001', ... }
 
 validarIdentificacionEcuador('1710034065'); // { valida: true, tipo: 'CEDULA', validacionLocal: true }
-validarIdentificacionEcuador('1790016919001'); // { valida: true, tipo: 'RUC_PRIVADA', validacionLocal: true }
+validarIdentificacionEcuador('1790016919001'); // { valida: true, tipo: 'RUC_PRIVADA', modulo11LegadoValido: true, validacionLocal: true }
+// Soporta RUCs modernos S.A.S. emitidos por el SRI fuera del Modulo 11 clasico:
+validarIdentificacionEcuador('1793212860001'); // { valida: true, tipo: 'RUC_PRIVADA', modulo11LegadoValido: false, validacionLocal: true }
 
 redondearSri(1.005, 2); // 1.01 (HALF_UP estricto sin sesgo IEEE-754)
 ```
+
+> Nota: `validarIdentificacionEcuador` valida Modulo 10 en cedulas/RUCs naturales y estructura SRI oficial en RUCs de sociedades privadas (`9`) y publicas (`6`), reportando ademas `modulo11LegadoValido` sin rechazar sociedades modernas como S.A.S.
 
 ## Enlaces y soporte oficial
 

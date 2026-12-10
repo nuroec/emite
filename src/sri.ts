@@ -41,7 +41,13 @@ export interface ValidacionIdentificacionResult {
   valida: boolean;
   tipo: TipoIdentificacionEcuador;
   motivo?: string;
-  /** Indica explicitamente que la validacion se realizo de forma local (formato y digito verificador). */
+  /**
+   * Indica si el RUC cumple el algoritmo Modulo 11 legado del SRI (`RUC_PRIVADA` y `RUC_PUBLICO`).
+   * El SRI emite RUCs modernos (como sociedades S.A.S., p. ej. 1793212860001) fuera del Modulo 11
+   * tradicional, por lo que `valida` sera `true` siempre que su estructura sea valida.
+   */
+  modulo11LegadoValido?: boolean;
+  /** Indica explicitamente que la validacion se realizo de forma local (formato y rangos SRI). */
   validacionLocal: true;
 }
 
@@ -203,9 +209,13 @@ function validarModulo11Clasico(digitos: string, coeficientes: number[], indiceV
 }
 
 /**
- * Valida localmente formato y digito verificador clasico (Modulo 10 / Modulo 11) para
- * cedula ecuatoriana, RUC natural, RUC sociedad privada (tercer digito 9), RUC publico (tercer digito 6)
- * y Consumidor Final (`9999999999999`).
+ * Valida localmente identificaciones ecuatorianas:
+ * - Cedula (10 digitos) y RUC persona natural (tercer digito 0-5): estructura + Modulo 10.
+ * - RUC sociedad privada (tercer digito 9) y sector publico (tercer digito 6): estructura
+ *   estricta (13 digitos, provincia 01-24 o 30, establecimiento distinto de 000/0000), devolviendo
+ *   `valida: true` tambien para RUCs modernos como S.A.S. (p. ej. 1793212860001) e informando
+ *   adicionalmente `modulo11LegadoValido` cuando cumple el algoritmo Modulo 11 clasico.
+ * - Consumidor Final (`9999999999999`).
  *
  * Nota: es una validacion puramente local sin consulta al Registro Civil ni catastro del SRI.
  */
@@ -262,38 +272,36 @@ export function validarIdentificacionEcuador(identificacion: string): Validacion
         valida: false,
         tipo: 'RUC_PRIVADA',
         motivo: 'El establecimiento final del RUC privado no puede ser 000.',
+        modulo11LegadoValido: false,
         validacionLocal: true,
       };
     }
-    const ok = validarModulo11Clasico(limpia, [4, 3, 2, 7, 6, 5, 4, 3, 2], 9);
-    return ok
-      ? { valida: true, tipo: 'RUC_PRIVADA', validacionLocal: true }
-      : {
-          valida: false,
-          tipo: 'RUC_PRIVADA',
-          motivo: 'Digito verificador Modulo 11 invalido para RUC de sociedad privada.',
-          validacionLocal: true,
-        };
+    const modulo11LegadoValido = validarModulo11Clasico(limpia, [4, 3, 2, 7, 6, 5, 4, 3, 2], 9);
+    return {
+      valida: true,
+      tipo: 'RUC_PRIVADA',
+      modulo11LegadoValido,
+      validacionLocal: true,
+    };
   }
 
   if (tercerDigito === '6') {
-    if (limpia.slice(9, 13) === '0000') {
+    if (limpia.slice(9, 13) === '0000' || limpia.slice(10, 13) === '000') {
       return {
         valida: false,
         tipo: 'RUC_PUBLICO',
-        motivo: 'El establecimiento final del RUC publico no puede ser 0000.',
+        motivo: 'El establecimiento final del RUC publico no puede ser 0000 ni terminar en 000.',
+        modulo11LegadoValido: false,
         validacionLocal: true,
       };
     }
-    const ok = validarModulo11Clasico(limpia, [3, 2, 7, 6, 5, 4, 3, 2], 8);
-    return ok
-      ? { valida: true, tipo: 'RUC_PUBLICO', validacionLocal: true }
-      : {
-          valida: false,
-          tipo: 'RUC_PUBLICO',
-          motivo: 'Digito verificador Modulo 11 invalido para RUC del sector publico.',
-          validacionLocal: true,
-        };
+    const modulo11LegadoValido = validarModulo11Clasico(limpia, [3, 2, 7, 6, 5, 4, 3, 2], 8);
+    return {
+      valida: true,
+      tipo: 'RUC_PUBLICO',
+      modulo11LegadoValido,
+      validacionLocal: true,
+    };
   }
 
   const tercerNum = Number.parseInt(tercerDigito, 10);

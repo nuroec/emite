@@ -76,17 +76,45 @@ describe('Utilidades locales SRI Ecuador (@emite-ec/sdk/sri)', () => {
     expect(validarIdentificacionEcuador('1710034065001')).toMatchObject({ valida: true, tipo: 'RUC_NATURAL' });
     expect(validarIdentificacionEcuador('1710034065000').valida).toBe(false);
 
-    // RUC sociedad privada valido (SRI 1790016919001 - tercer digito 9) e invalido
-    expect(validarIdentificacionEcuador('1790016919001')).toMatchObject({ valida: true, tipo: 'RUC_PRIVADA' });
-    expect(validarIdentificacionEcuador('1790016910001').valida).toBe(false);
+    // RUC sociedad privada clasico (Modulo 11 valido: 1790016919001) y S.A.S. moderno (1793212860001)
+    expect(validarIdentificacionEcuador('1790016919001')).toEqual({
+      valida: true,
+      tipo: 'RUC_PRIVADA',
+      modulo11LegadoValido: true,
+      validacionLocal: true,
+    });
+    expect(validarIdentificacionEcuador('1793212860001')).toEqual({
+      valida: true,
+      tipo: 'RUC_PRIVADA',
+      modulo11LegadoValido: false,
+      validacionLocal: true,
+    });
+    expect(validarIdentificacionEcuador('1793212860000')).toMatchObject({
+      valida: false,
+      tipo: 'RUC_PRIVADA',
+    });
 
-    // RUC sector publico valido (tercer digito 6: 1760001550001 - SRI) e invalido
-    expect(validarIdentificacionEcuador('1760001550001')).toMatchObject({ valida: true, tipo: 'RUC_PUBLICO' });
-    expect(validarIdentificacionEcuador('1760001560001').valida).toBe(false);
+    // RUC sector publico clasico (Modulo 11 valido: 1760001550001) y moderno estructural
+    expect(validarIdentificacionEcuador('1760001550001')).toEqual({
+      valida: true,
+      tipo: 'RUC_PUBLICO',
+      modulo11LegadoValido: true,
+      validacionLocal: true,
+    });
+    expect(validarIdentificacionEcuador('1760001560001')).toEqual({
+      valida: true,
+      tipo: 'RUC_PUBLICO',
+      modulo11LegadoValido: false,
+      validacionLocal: true,
+    });
+    expect(validarIdentificacionEcuador('1760001550000').valida).toBe(false);
 
-    // Provincia invalida y digitos repetidos
+    // Provincia invalida, digitos repetidos, longitud y caracteres no numericos
     expect(validarIdentificacionEcuador('9910034065').valida).toBe(false);
+    expect(validarIdentificacionEcuador('9993212860001').valida).toBe(false);
     expect(validarIdentificacionEcuador('2222222222').valida).toBe(false);
+    expect(validarIdentificacionEcuador('179321286000').valida).toBe(false);
+    expect(validarIdentificacionEcuador('17932128600A1').valida).toBe(false);
   });
 
   it('aplica redondeo HALF_UP sin sesgo de punto flotante IEEE-754', () => {
