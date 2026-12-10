@@ -1,0 +1,94 @@
+{
+  "name": "@emite-ec/sdk",
+  "version": "1.0.0",
+  "description": "SDK oficial en TypeScript y JavaScript para la API B2B de Facturacion Electronica SRI Ecuador de EMITE.EC (NURO S.A.S.)",
+  "license": "MIT",
+  "author": "NURO S.A.S. <soporte@emite.ec>",
+  "homepage": "https://developers.emite.ec/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emite-ec/emite-sdk-js.git"
+  },
+  "bugs": {
+    "url": "https://github.com/emite-ec/emite-sdk-js/issues",
+    "email": "soporte@emite.ec"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./webhooks": {
+      "import": {
+        "types": "./dist/webhooks.d.ts",
+        "default": "./dist/webhooks.mjs"
+      },
+      "require": {
+        "types": "./dist/webhooks.d.cts",
+        "default": "./dist/webhooks.cjs"
+      }
+    },
+    "./sri": {
+      "import": {
+        "types": "./dist/sri.d.ts",
+        "default": "./dist/sri.mjs"
+      },
+      "require": {
+        "types": "./dist/sri.d.cts",
+        "default": "./dist/sri.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "emite",
+    "emite-ec",
+    "sri",
+    "ecuador",
+    "facturacion-electronica",
+    "comprobantes-electronicos",
+    "ride",
+    "xades",
+    "factura-electronica",
+    "typescript",
+    "sdk",
+    "api"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run",
+    "sync:openapi": "node scripts/sync-openapi.mjs",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.10.5",
+    "eslint": "^9.18.0",
+    "openapi-typescript": "^7.4.4",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0",
+    "vitest": "^2.1.8"
+  }
+}
