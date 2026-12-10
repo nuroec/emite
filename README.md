@@ -86,6 +86,7 @@ writeFileSync(`factura-${autorizada.secuencial}.xml`, xml, 'utf-8');
 - `emite.comprobantes.reenviarCorreo(idOClave, { email })`
 - `emite.comprobantes.eliminar(idOClave)` / `anular(idOClave)` (elimina borradores `GENERADA`/`RECHAZADA`; si ya esta `AUTORIZADA`, el SRI exige Nota de Credito `04`).
 - `emite.comprobantes.esperarAutorizacion(idOClave, { timeoutMs, intervalMs, signal, lanzarEnRechazo })`
+- `emite.consultas.identificacion(numero)` (consulta RUC de 13 digitos SRI + Supercias en sociedades `'9'` o cedula de 10 digitos con minimizacion LOPDP)
 - `emite.cuenta.obtener()` (limites, consumo mensual, estado `.p12`, establecimientos y proximos secuenciales)
 - `emite.catalogos.obtener()` y `emite.catalogos.obtenerRetenciones()`
 - `emite.clientes` (`crear`, `listar`, `obtener`, `actualizar`, `eliminar`)

@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes del SDK oficial de TypeScript/JavaScript para la API B2B de EMITE se documentan aqui siguiendo SemVer.
 
+## [1.1.0] - 2026-12-10
+### Agregado
+- Nuevo recurso `emite.consultas.identificacion(numero, options?)` (`GET /api/v1/b2b/consultas/identificacion/{numero}`) para consultar RUC (13 digitos, SRI + Supercias en sociedades `'9'`) o cedula (10 digitos, `cobertura_parcial: true`) con minimizacion LOPDP y cache Redis de 24h.
+- Tipo exportado `ConsultaIdentificacionResponse` y clase `ConsultasResource` sincronizados con el contrato OpenAPI 3.1 (22 paths, 29 operaciones).
+
 ## [1.0.2] - 2026-12-10
 ### Cambiado
 - Agregado `CHANGELOG.md` en el paquete publicado (`files` en `package.json`).

@@ -14,7 +14,7 @@ import {
 import type { AmbienteSri } from './types/api.js';
 
 export const SDK_NAME = '@emite-ec/sdk';
-export const SDK_VERSION = '1.0.2';
+export const SDK_VERSION = '1.1.0';
 export const DEFAULT_BASE_URL = 'https://api.emite.ec/api/v1/b2b';
 export const DEFAULT_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_RETRIES = 2;

@@ -397,6 +397,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/b2b/consultas/identificacion/{numero}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Identificacion B2B
+         * @description Consulta pública tributaria y societaria por RUC (13 dígitos) o cédula (10 dígitos).
+         *     Reutiliza caché unificada en Redis y aplica minimización estricta LOPDP sin exponer
+         *     correo electrónico, teléfono, representante legal ni infracciones.
+         */
+        get: operations["consultar_identificacion_b2b_api_v1_b2b_consultas_identificacion__numero__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -663,6 +685,95 @@ export interface components {
             saldo_pendiente?: string | null;
             /** Total Anulado Nc */
             total_anulado_nc?: string | null;
+        };
+        /**
+         * ConsultaIdentificacionB2BResponse
+         * @description Respuesta minimizada LOPDP para consulta tributaria de RUC o cédula.
+         */
+        ConsultaIdentificacionB2BResponse: {
+            /**
+             * Identificacion
+             * @description RUC de 13 dígitos o cédula de 10 dígitos consultada.
+             */
+            identificacion: string;
+            /**
+             * Tipo Identificacion
+             * @description Código SRI: '04' para RUC, '05' para cédula.
+             */
+            tipo_identificacion: string;
+            /**
+             * Razon Social
+             * @description Razón social o nombres completos registrados en el SRI.
+             */
+            razon_social: string;
+            /**
+             * Nombre Comercial
+             * @description Nombre comercial o de fantasía del establecimiento matriz.
+             */
+            nombre_comercial?: string | null;
+            /**
+             * Estado Sri
+             * @description Estado del contribuyente en el catastro SRI (ej. ACTIVO).
+             */
+            estado_sri: string;
+            /**
+             * Obligado Contabilidad
+             * @description Indicador SRI 'SI' o 'NO'.
+             */
+            obligado_contabilidad?: string | null;
+            /**
+             * Regimen
+             * @description Régimen tributario RIMPE normalizado cuando aplica.
+             */
+            regimen?: string | null;
+            /**
+             * Contribuyente Especial
+             * @description Número de resolución como contribuyente especial si aplica.
+             */
+            contribuyente_especial?: string | null;
+            /**
+             * Agente Retencion
+             * @description Número de resolución como agente de retención si aplica.
+             */
+            agente_retencion?: string | null;
+            /**
+             * Direccion
+             * @description Dirección fiscal oficial (matriz SRI o Supercias en sociedades).
+             */
+            direccion?: string | null;
+            /**
+             * Ciudad
+             * @description Ciudad normalizada extraída de Supercias o dirección SRI.
+             */
+            ciudad?: string | null;
+            /**
+             * Establecimientos Activos
+             * @description Cantidad de establecimientos en estado ABIERTO en el SRI.
+             * @default 0
+             */
+            establecimientos_activos: number;
+            /**
+             * Cobertura Parcial
+             * @description True cuando se consulta cédula de 10 dígitos vía RUC <cedula>001.
+             * @default false
+             */
+            cobertura_parcial: boolean;
+            /**
+             * Fuentes Consultadas
+             * @description Fuentes consultadas (SRI y opcionalmente SUPERCIAS para sociedades '9').
+             */
+            fuentes_consultadas?: string[];
+            /**
+             * Cache Hit
+             * @description Indica si el resultado provino de caché unificada Redis (TTL 24h).
+             * @default false
+             */
+            cache_hit: boolean;
+            /**
+             * Consultado En
+             * @description Marca temporal ISO 8601 en zona horaria America/Guayaquil.
+             */
+            consultado_en: string;
         };
         /** ConsultaValidezB2BResponse */
         ConsultaValidezB2BResponse: {
@@ -1788,6 +1899,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /**
          * ErrorB2BResponse
@@ -2695,6 +2810,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consultar_identificacion_b2b_api_v1_b2b_consultas_identificacion__numero__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                numero: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsultaIdentificacionB2BResponse"];
                 };
             };
             /** @description Validation Error */

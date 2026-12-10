@@ -1,6 +1,6 @@
 {
   "name": "@emite-ec/sdk",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "SDK oficial en TypeScript y JavaScript para la API B2B de Facturacion Electronica SRI Ecuador de EMITE.EC (NURO S.A.S.)",
   "license": "MIT",
   "author": "NURO S.A.S. <soporte@emite.ec>",

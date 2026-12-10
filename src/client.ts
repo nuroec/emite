@@ -13,6 +13,7 @@ import type {
   ClienteResponse,
   ClienteUpdate,
   ComprobanteResponse,
+  ConsultaIdentificacionResponse,
   ConsultaValidezResponse,
   ConsultarValidezParams,
   CuentaResponse,
@@ -394,6 +395,22 @@ export class CuentaResource {
   }
 }
 
+export class ConsultasResource {
+  constructor(private readonly transport: EmiteHttpTransport) {}
+
+  /**
+   * Consulta tributaria SRI y enriquecimiento societario Supercias (sociedades '9')
+   * por RUC (13 digitos) o cedula (10 digitos, `cobertura_parcial: true`).
+   */
+  identificacion(numero: string, options?: RequestOptions): EmitePromise<ConsultaIdentificacionResponse> {
+    return this.transport.request<ConsultaIdentificacionResponse>({
+      method: 'GET',
+      path: `/consultas/identificacion/${encodeURIComponent(String(numero).trim())}`,
+      options,
+    });
+  }
+}
+
 /**
  * Cliente oficial de la API B2B de Facturacion Electronica SRI Ecuador de EMITE.EC.
  * Compatible con Node.js 18+, Bun, Deno, Next.js y Cloudflare Workers (cero dependencias de runtime).
@@ -412,6 +429,7 @@ export class EmiteClient {
   readonly productos: ProductosResource;
   readonly catalogos: CatalogosResource;
   readonly cuenta: CuentaResource;
+  readonly consultas: ConsultasResource;
 
   constructor(options: EmiteClientOptions) {
     this.transport = new EmiteHttpTransport(options);
@@ -429,6 +447,7 @@ export class EmiteClient {
     this.productos = new ProductosResource(this.transport);
     this.catalogos = new CatalogosResource(this.transport);
     this.cuenta = new CuentaResource(this.transport);
+    this.consultas = new ConsultasResource(this.transport);
   }
 
   /** Ultimos headers `X-RateLimit-*` recibidos por esta instancia del cliente. */

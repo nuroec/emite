@@ -60,6 +60,7 @@ const ENDPOINTS_ESPERADOS_EN_SDK: Record<string, (client: EmiteClient) => unknow
   'GET /api/v1/b2b/comprobantes/{id}/pdf': (c) => c.comprobantes.descargarPdf,
   'GET /api/v1/b2b/comprobantes/{id}/ride': (c) => c.comprobantes.descargarRide,
   'POST /api/v1/b2b/comprobantes/{id}/reenviar-correo': (c) => c.comprobantes.reenviarCorreo,
+  'GET /api/v1/b2b/consultas/identificacion/{numero}': (c) => c.consultas.identificacion,
 };
 
 describe('Contrato OpenAPI B2B vs @emite-ec/sdk', () => {
@@ -86,8 +87,8 @@ describe('Contrato OpenAPI B2B vs @emite-ec/sdk', () => {
       }
     }
 
-    expect(Object.keys(snapshotSpec.paths)).toHaveLength(21);
-    expect(operacionesOpenApi).toHaveLength(28);
+    expect(Object.keys(snapshotSpec.paths)).toHaveLength(22);
+    expect(operacionesOpenApi).toHaveLength(29);
 
     for (const op of operacionesOpenApi) {
       const resolver = ENDPOINTS_ESPERADOS_EN_SDK[op];

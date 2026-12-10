@@ -208,6 +208,8 @@ export type ConsultaValidezResponse = Omit<components['schemas']['ConsultaValide
   mensajes_sri: MensajeSri[];
 };
 
+export type ConsultaIdentificacionResponse = components['schemas']['ConsultaIdentificacionB2BResponse'];
+
 export type ReenviarCorreoRequest = components['schemas']['ReenviarCorreoB2BRequest'];
 export type ErrorB2BResponse = components['schemas']['ErrorB2BResponse'];
 

@@ -32,7 +32,7 @@ async function run() {
     apiKey: '1.smoke',
     fetch: async () => new Response('{}', { status: 200 }),
   });
-  assert.ok(cliente.facturas && cliente.retenciones && cliente.comprobantes);
+  assert.ok(cliente.facturas && cliente.retenciones && cliente.comprobantes && cliente.consultas);
   assert.equal(cjsSri.redondearSri(1.005, 2), 1.01);
 
   console.log('[smoke-dist] ESM y CJS cargados correctamente para index, webhooks y sri.');
