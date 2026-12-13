@@ -397,6 +397,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/b2b/comprobantes/{id}/enviar-whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar Whatsapp B2B
+         * @description Encola el reenvio por WhatsApp de un comprobante autorizado (maximo 2 por comprobante).
+         *
+         *     No llama a Meta en la solicitud: valida plan, destinatario, consentimiento, cupo y
+         *     remitente, reserva y encola; el envio lo hace el worker. Nunca devuelve el telefono.
+         */
+        post: operations["enviar_whatsapp_b2b_api_v1_b2b_comprobantes__id__enviar_whatsapp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/b2b/consultas/identificacion/{numero}": {
         parameters: {
             query?: never;
@@ -685,6 +708,16 @@ export interface components {
             saldo_pendiente?: string | null;
             /** Total Anulado Nc */
             total_anulado_nc?: string | null;
+            /**
+             * Whatsapp Estado
+             * @description Estado del aviso por WhatsApp del comprobante. null si no aplica o aun no se evalua.
+             */
+            whatsapp_estado?: string | null;
+            /**
+             * Whatsapp Motivo
+             * @description Motivo tecnico cuando el aviso por WhatsApp no se envia (ej: AMBIENTE_PRUEBAS, CONSUMIDOR_FINAL, SIN_CUPO, BLOQUEADO_BYO). No se calcula en el listado.
+             */
+            whatsapp_motivo?: string | null;
         };
         /**
          * ConsultaIdentificacionB2BResponse
@@ -1122,6 +1155,43 @@ export interface components {
             }[] | null;
         };
         /**
+         * EnviarWhatsAppB2BResponse
+         * @description Reenvio por WhatsApp encolado (202). Nunca incluye el telefono en claro.
+         */
+        EnviarWhatsAppB2BResponse: {
+            /**
+             * Exito
+             * @description true cuando el aviso quedo encolado para el worker de envio.
+             * @default true
+             */
+            exito: boolean;
+            /**
+             * Mensaje Id
+             * @description Identificador interno de EMITE del aviso encolado (no es un ID de Meta).
+             */
+            mensaje_id: number;
+            /**
+             * Estado
+             * @description Estado del aviso en el vocabulario del comprobante (EN_COLA al encolar).
+             */
+            estado: string;
+            /**
+             * Destinatario Mascara
+             * @description Celular enmascarado del destinatario (ej: '+5939****4567').
+             */
+            destinatario_mascara?: string | null;
+            /**
+             * Reenvios Restantes
+             * @description Reenvios manuales disponibles para este comprobante (maximo 2).
+             */
+            reenvios_restantes: number;
+            /**
+             * Mensaje
+             * @description Mensaje legible del resultado.
+             */
+            mensaje: string;
+        };
+        /**
          * FacturaB2BCreate
          * @example {
          *       "ambiente": 1,
@@ -1239,6 +1309,16 @@ export interface components {
              * @description Opcional (1..15s). Segundos de espera no bloqueante para intentar autorización inmediata.
              */
             tiempo_espera_sri?: number | null;
+            /**
+             * Enviar Whatsapp
+             * @description Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo.
+             */
+            enviar_whatsapp?: boolean | null;
+            /**
+             * Whatsapp Telefono
+             * @description Opcional. Celular de el comprador (cliente de la factura) para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas.
+             */
+            whatsapp_telefono?: string | null;
         };
         /** GuiaRemisionB2BCreate */
         GuiaRemisionB2BCreate: {
@@ -1311,6 +1391,16 @@ export interface components {
              * @description Opcional (1..15s). Segundos de espera no bloqueante.
              */
             tiempo_espera_sri?: number | null;
+            /**
+             * Enviar Whatsapp
+             * @description Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo.
+             */
+            enviar_whatsapp?: boolean | null;
+            /**
+             * Whatsapp Telefono
+             * @description Opcional. Celular de el destinatario de la guía para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas.
+             */
+            whatsapp_telefono?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1407,6 +1497,16 @@ export interface components {
              * @description Opcional (1..15s). Segundos de espera no bloqueante.
              */
             tiempo_espera_sri?: number | null;
+            /**
+             * Enviar Whatsapp
+             * @description Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo.
+             */
+            enviar_whatsapp?: boolean | null;
+            /**
+             * Whatsapp Telefono
+             * @description Opcional. Celular de el proveedor de la liquidación para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas.
+             */
+            whatsapp_telefono?: string | null;
         };
         /** MotivoNotaDebitoB2BCreate */
         MotivoNotaDebitoB2BCreate: {
@@ -1502,6 +1602,16 @@ export interface components {
              * @description Opcional (1..15s). Segundos de espera no bloqueante.
              */
             tiempo_espera_sri?: number | null;
+            /**
+             * Enviar Whatsapp
+             * @description Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo.
+             */
+            enviar_whatsapp?: boolean | null;
+            /**
+             * Whatsapp Telefono
+             * @description Opcional. Celular de el cliente de la factura modificada para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas.
+             */
+            whatsapp_telefono?: string | null;
         };
         /** NotaDebitoB2BCreate */
         NotaDebitoB2BCreate: {
@@ -1578,6 +1688,16 @@ export interface components {
              * @description Opcional (1..15s). Segundos de espera no bloqueante.
              */
             tiempo_espera_sri?: number | null;
+            /**
+             * Enviar Whatsapp
+             * @description Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo.
+             */
+            enviar_whatsapp?: boolean | null;
+            /**
+             * Whatsapp Telefono
+             * @description Opcional. Celular de el cliente de la factura modificada para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas.
+             */
+            whatsapp_telefono?: string | null;
         };
         /** PagoB2BCreate */
         PagoB2BCreate: {
@@ -1822,6 +1942,16 @@ export interface components {
              * @description Opcional (1..15s). Segundos de espera no bloqueante.
              */
             tiempo_espera_sri?: number | null;
+            /**
+             * Enviar Whatsapp
+             * @description Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo.
+             */
+            enviar_whatsapp?: boolean | null;
+            /**
+             * Whatsapp Telefono
+             * @description Opcional. Celular de el sujeto retenido para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas.
+             */
+            whatsapp_telefono?: string | null;
         };
         /** SujetoRetenidoB2B */
         SujetoRetenidoB2B: {
@@ -1899,10 +2029,6 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
         };
         /**
          * ErrorB2BResponse
@@ -2811,6 +2937,65 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enviar_whatsapp_b2b_api_v1_b2b_comprobantes__id__enviar_whatsapp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnviarWhatsAppB2BResponse"];
+                };
+            };
+            /** @description Comprobante en pruebas o no autorizado (AMBIENTE_PRUEBAS, ESTADO_NO_AUTORIZADA). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El plan o la suscripcion no incluyen WhatsApp (PLAN_WHATSAPP_DISABLED). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Comprobante no encontrado en la empresa de la API key. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Motivo operativo: SIN_CUPO, BLOQUEADO_BYO, LIMITE_REENVIOS, SIN_OPTIN, REENVIO_EN_CURSO, etc. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

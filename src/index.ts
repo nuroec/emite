@@ -82,6 +82,8 @@ export type {
   ProductoUpdate,
   ReenviarCorreoRequest,
   ReenviarCorreoResponse,
+  EnviarWhatsAppResponse,
+  CuentaWhatsApp,
   RetencionCreate,
   SujetoRetenido,
   TipoComprobanteSri,

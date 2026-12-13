@@ -31,6 +31,7 @@ import type {
   ProductoUpdate,
   ReenviarCorreoRequest,
   ReenviarCorreoResponse,
+  EnviarWhatsAppResponse,
   RetencionCreate,
 } from './types/api.js';
 
@@ -197,6 +198,19 @@ export class ComprobantesResource {
       method: 'POST',
       path: `/comprobantes/${encodeURIComponent(String(idOClave))}/reenviar-correo`,
       body: payload,
+      options,
+    });
+  }
+
+  /**
+   * Reenvia por WhatsApp el aviso de un comprobante autorizado en produccion (maximo 2 por comprobante).
+   * Responde 202 con el aviso en cola. Errores: 400 (pruebas o no autorizado), 403 `PLAN_WHATSAPP_DISABLED`,
+   * 404 `DOCUMENT_NOT_FOUND`, 409 por motivo operativo (`LIMITE_REENVIOS`, `SIN_CUPO`, `BLOQUEADO_BYO`, ...).
+   */
+  enviarWhatsapp(idOClave: number | string, options?: RequestOptions): EmitePromise<EnviarWhatsAppResponse> {
+    return this.transport.request<EnviarWhatsAppResponse>({
+      method: 'POST',
+      path: `/comprobantes/${encodeURIComponent(String(idOClave))}/enviar-whatsapp`,
       options,
     });
   }

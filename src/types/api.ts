@@ -213,6 +213,19 @@ export type ConsultaIdentificacionResponse = components['schemas']['ConsultaIden
 export type ReenviarCorreoRequest = components['schemas']['ReenviarCorreoB2BRequest'];
 export type ErrorB2BResponse = components['schemas']['ErrorB2BResponse'];
 
+/** Respuesta 202 de `POST /comprobantes/{id}/enviar-whatsapp` (API 1.2.0). Nunca trae el telefono en claro. */
+export type EnviarWhatsAppResponse = components['schemas']['EnviarWhatsAppB2BResponse'];
+
+/** Bloque `whatsapp` de `GET /cuenta` (API 1.2.0). Sin tokens ni IDs de Meta. */
+export interface CuentaWhatsApp {
+  /** true si el aviso por WhatsApp se enviara en la proxima emision de produccion. */
+  disponible: boolean;
+  /** `SISTEMA` (numero de EMITE), `BYO` (numero propio) o null si no hay remitente usable. */
+  modo?: 'SISTEMA' | 'BYO' | string | null;
+  /** Mensajes disponibles por el numero de EMITE; null si es ilimitado o BYO. */
+  cupo_restante?: number | null;
+}
+
 export interface ReenviarCorreoResponse {
   exito: boolean;
   email: string;
@@ -290,6 +303,8 @@ export interface CuentaResponse {
     dias_restantes?: number | null;
     estado_alerta: 'NO_CARGADO' | 'EXPIRADO' | 'CRITICA' | 'PROXIMA_A_VENCER' | 'OK' | string;
   };
+  /** Desde la API 1.2.0. Ausente en servidores anteriores. */
+  whatsapp?: CuentaWhatsApp;
   establecimientos: Array<{
     codigo: string;
     direccion?: string | null;

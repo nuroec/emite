@@ -97,7 +97,7 @@ describe('Emision de los 6 comprobantes y recursos B2B', () => {
     expect(req?.url).toBe('https://api.emite.ec/api/v1/b2b/comprobantes/factura');
     expect(req?.headers.get('X-API-Key')).toBe('12.secreto-prueba');
     expect(req?.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/i);
-    expect(req?.headers.get('User-Agent')).toContain('emite-sdk-ts/1.1.0 (pos-test/2.0)');
+    expect(req?.headers.get('User-Agent')).toContain('emite-sdk-ts/1.2.0 (pos-test/2.0)');
     expect(req?.body.ambiente).toBe(1);
     expect(req?.body.referencia_externa).toBe('ORD-2026-001');
     expect(req?.body.tiempo_espera_sri).toBe(5);
@@ -230,6 +230,7 @@ describe('Emision de los 6 comprobantes y recursos B2B', () => {
     await client.comprobantes.consultarValidez('1'.repeat(49), { consultar_sri_en_vivo: false });
     await client.consultas.identificacion('1793212860001');
     await client.comprobantes.reenviarCorreo(101, { email: 'contabilidad@cliente.ec' });
+    await client.comprobantes.enviarWhatsapp(101);
     await client.comprobantes.anular(101);
 
     expect(llamadas).toEqual([
@@ -242,7 +243,58 @@ describe('Emision de los 6 comprobantes y recursos B2B', () => {
       `GET /api/v1/b2b/comprobantes/consultar/${'1'.repeat(49)}?consultar_sri_en_vivo=false`,
       'GET /api/v1/b2b/consultas/identificacion/1793212860001',
       'POST /api/v1/b2b/comprobantes/101/reenviar-correo',
+      'POST /api/v1/b2b/comprobantes/101/enviar-whatsapp',
       'DELETE /api/v1/b2b/comprobantes/101',
     ]);
+  });
+
+  it('R2 1.2.0: acepta opciones de WhatsApp, expone whatsapp_estado y reenvia con 202', async () => {
+    const cuerpos: unknown[] = [];
+    const client = new EmiteClient({
+      apiKey: '12.secreto-prueba',
+      fetch: async (input, init) => {
+        const u = new URL(String(input));
+        if (init?.body) cuerpos.push(JSON.parse(String(init.body)));
+        if (u.pathname.endsWith('/enviar-whatsapp')) {
+          return new Response(
+            JSON.stringify({
+              exito: true,
+              mensaje_id: 7,
+              estado: 'EN_COLA',
+              destinatario_mascara: '+5939****4567',
+              reenvios_restantes: 1,
+              mensaje: 'Aviso por WhatsApp encolado para envio.',
+            }),
+            { status: 202 }
+          );
+        }
+        if (u.pathname.endsWith('/cuenta')) {
+          return new Response(JSON.stringify({ whatsapp: { disponible: true, modo: 'SISTEMA', cupo_restante: 10 } }), {
+            status: 200,
+          });
+        }
+        return new Response(
+          JSON.stringify({ ...crearRespuestaComprobante(), whatsapp_estado: 'OMITIDO', whatsapp_motivo: 'OMITIDO_POR_USUARIO' }),
+          { status: 200 }
+        );
+      },
+    });
+
+    const comp = await client.facturas.emitir({
+      cliente: { identificacion: '1793212860001' },
+      detalles: [{ descripcion: 'Servicio', cantidad: 1, precio_unitario: 10 }],
+      enviar_whatsapp: false,
+      whatsapp_telefono: '0991234567',
+    });
+    expect(comp.whatsapp_estado).toBe('OMITIDO');
+    expect(comp.whatsapp_motivo).toBe('OMITIDO_POR_USUARIO');
+    expect(cuerpos[0]).toMatchObject({ enviar_whatsapp: false, whatsapp_telefono: '0991234567' });
+
+    const reenvio = await client.comprobantes.enviarWhatsapp(101);
+    expect(reenvio.estado).toBe('EN_COLA');
+    expect(reenvio.reenvios_restantes).toBe(1);
+
+    const cuenta = await client.cuenta.obtener();
+    expect(cuenta.whatsapp?.modo).toBe('SISTEMA');
   });
 });

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "EMITE B2B API - Facturación Electrónica SRI Ecuador",
-    "version": "1.1.0",
-    "description": "API REST B2B oficial de EMITE (NURO S.A.S., RUC 1793212860001, Est. 002 EMITE.EC) para emisión, firma digital XAdES-BES y autorización en tiempo real de los 6 comprobantes electrónicos del SRI Ecuador (01 Factura, 03 Liquidación de Compra, 04 Nota de Crédito, 05 Nota de Débito, 06 Guía de Remisión, 07 Retención). Cumple Ficha Técnica SRI v2.34 (incluyendo rucProveedorSFE automático por Resolución NAC-DGERCGC26-00000027) y transmisión inmediata según Resolución NAC-DGERCGC25-00000017. Soporta emisión JSON stateless directa sin pre-registro de clientes/productos, idempotencia vía Idempotency-Key y referencia_externa, espera síncrona opt-in (tiempo_espera_sri 1..15s) y webhooks firmados con HMAC-SHA256.",
+    "version": "1.2.0",
+    "description": "API REST B2B oficial de EMITE (NURO S.A.S., RUC 1793212860001, Est. 002 EMITE.EC) para emisión, firma digital XAdES-BES y autorización en tiempo real de los 6 comprobantes electrónicos del SRI Ecuador (01 Factura, 03 Liquidación de Compra, 04 Nota de Crédito, 05 Nota de Débito, 06 Guía de Remisión, 07 Retención). Cumple Ficha Técnica SRI v2.34 (incluyendo rucProveedorSFE automático por Resolución NAC-DGERCGC26-00000027) y transmisión inmediata según Resolución NAC-DGERCGC25-00000017. Soporta emisión JSON stateless directa sin pre-registro de clientes/productos, idempotencia vía Idempotency-Key y referencia_externa, espera síncrona opt-in (tiempo_espera_sri 1..15s) y webhooks firmados con HMAC-SHA256. Desde 1.2.0: aviso opcional por WhatsApp (enviar_whatsapp, whatsapp_telefono, whatsapp_estado, whatsapp_motivo, POST /comprobantes/{id}/enviar-whatsapp y bloque whatsapp en /cuenta) que nunca bloquea la emisión ante el SRI.",
     "contact": {
       "name": "Soporte Técnico EMITE / NURO S.A.S.",
       "url": "https://developers.emite.ec",
@@ -1519,6 +1519,69 @@
         ]
       }
     },
+    "/api/v1/b2b/comprobantes/{id}/enviar-whatsapp": {
+      "post": {
+        "tags": [
+          "b2b"
+        ],
+        "summary": "Enviar Whatsapp B2B",
+        "description": "Encola el reenvio por WhatsApp de un comprobante autorizado (maximo 2 por comprobante).\n\nNo llama a Meta en la solicitud: valida plan, destinatario, consentimiento, cupo y\nremitente, reserva y encola; el envio lo hace el worker. Nunca devuelve el telefono.",
+        "operationId": "enviar_whatsapp_b2b_api_v1_b2b_comprobantes__id__enviar_whatsapp_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnviarWhatsAppB2BResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Comprobante en pruebas o no autorizado (AMBIENTE_PRUEBAS, ESTADO_NO_AUTORIZADA)."
+          },
+          "403": {
+            "description": "El plan o la suscripcion no incluyen WhatsApp (PLAN_WHATSAPP_DISABLED)."
+          },
+          "404": {
+            "description": "Comprobante no encontrado en la empresa de la API key."
+          },
+          "409": {
+            "description": "Motivo operativo: SIN_CUPO, BLOQUEADO_BYO, LIMITE_REENVIOS, SIN_OPTIN, REENVIO_EN_CURSO, etc."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          },
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/b2b/consultas/identificacion/{numero}": {
       "get": {
         "tags": [
@@ -1601,7 +1664,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0.0
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -2444,6 +2507,30 @@
               }
             ],
             "title": "Total Anulado Nc"
+          },
+          "whatsapp_estado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Estado",
+            "description": "Estado del aviso por WhatsApp del comprobante. null si no aplica o aun no se evalua."
+          },
+          "whatsapp_motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Motivo",
+            "description": "Motivo tecnico cuando el aviso por WhatsApp no se envia (ej: AMBIENTE_PRUEBAS, CONSUMIDOR_FINAL, SIN_CUPO, BLOQUEADO_BYO). No se calcula en el listado."
           }
         },
         "type": "object",
@@ -2929,7 +3016,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0.0
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -2944,7 +3031,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -2961,7 +3048,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -2978,7 +3065,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -2995,7 +3082,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3012,7 +3099,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3077,7 +3164,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3094,7 +3181,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3111,7 +3198,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3166,7 +3253,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0.0
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -3180,7 +3267,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3197,7 +3284,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3396,7 +3483,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3413,7 +3500,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3475,6 +3562,57 @@
           "retenciones"
         ],
         "title": "DocSustentoRetencionB2BCreate"
+      },
+      "EnviarWhatsAppB2BResponse": {
+        "properties": {
+          "exito": {
+            "type": "boolean",
+            "title": "Exito",
+            "description": "true cuando el aviso quedo encolado para el worker de envio.",
+            "default": true
+          },
+          "mensaje_id": {
+            "type": "integer",
+            "title": "Mensaje Id",
+            "description": "Identificador interno de EMITE del aviso encolado (no es un ID de Meta)."
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado",
+            "description": "Estado del aviso en el vocabulario del comprobante (EN_COLA al encolar)."
+          },
+          "destinatario_mascara": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destinatario Mascara",
+            "description": "Celular enmascarado del destinatario (ej: '+5939****4567')."
+          },
+          "reenvios_restantes": {
+            "type": "integer",
+            "title": "Reenvios Restantes",
+            "description": "Reenvios manuales disponibles para este comprobante (maximo 2)."
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje",
+            "description": "Mensaje legible del resultado."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensaje_id",
+          "estado",
+          "reenvios_restantes",
+          "mensaje"
+        ],
+        "title": "EnviarWhatsAppB2BResponse",
+        "description": "Reenvio por WhatsApp encolado (202). Nunca incluye el telefono en claro."
       },
       "FacturaB2BCreate": {
         "properties": {
@@ -3551,10 +3689,10 @@
           "secuencial": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -3567,8 +3705,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2.0,
-                "minimum": 1.0
+                "maximum": 2,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -3613,7 +3751,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3644,8 +3782,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 15.0,
-                "minimum": 0.0
+                "maximum": 15,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -3653,6 +3791,30 @@
             ],
             "title": "Tiempo Espera Sri",
             "description": "Opcional (1..15s). Segundos de espera no bloqueante para intentar autorización inmediata."
+          },
+          "enviar_whatsapp": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enviar Whatsapp",
+            "description": "Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo."
+          },
+          "whatsapp_telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Telefono",
+            "description": "Opcional. Celular de el comprador (cliente de la factura) para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas."
           }
         },
         "type": "object",
@@ -3672,14 +3834,14 @@
           },
           "detalles": [
             {
-              "cantidad": 1.0,
+              "cantidad": 1,
               "codigo_principal": "PVP-001",
               "descripcion": "Producto con PVP Incluido IVA (USD 10.00 final)",
               "impuesto_porcentaje": "15",
-              "precio_con_iva": 10.0
+              "precio_con_iva": 10
             },
             {
-              "cantidad": 1.0,
+              "cantidad": 1,
               "codigo_principal": "NET-002",
               "descripcion": "Servicio con precio unitario sin IVA",
               "impuesto_porcentaje": "15",
@@ -3692,11 +3854,11 @@
           "pagos": [
             {
               "forma_pago": "01",
-              "total": 10.0
+              "total": 10
             },
             {
               "forma_pago": "20",
-              "total": 10.0
+              "total": 10
             }
           ],
           "punto_emision": "001",
@@ -3772,10 +3934,10 @@
           "secuencial": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -3788,8 +3950,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2.0,
-                "minimum": 1.0
+                "maximum": 2,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -3843,8 +4005,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 15.0,
-                "minimum": 0.0
+                "maximum": 15,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -3852,6 +4014,30 @@
             ],
             "title": "Tiempo Espera Sri",
             "description": "Opcional (1..15s). Segundos de espera no bloqueante."
+          },
+          "enviar_whatsapp": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enviar Whatsapp",
+            "description": "Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo."
+          },
+          "whatsapp_telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Telefono",
+            "description": "Opcional. Celular de el destinatario de la guía para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas."
           }
         },
         "type": "object",
@@ -3893,7 +4079,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3907,7 +4093,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3924,7 +4110,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -4009,10 +4195,10 @@
           "secuencial": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -4025,8 +4211,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2.0,
-                "minimum": 1.0
+                "maximum": 2,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -4080,8 +4266,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 15.0,
-                "minimum": 0.0
+                "maximum": 15,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -4089,6 +4275,30 @@
             ],
             "title": "Tiempo Espera Sri",
             "description": "Opcional (1..15s). Segundos de espera no bloqueante."
+          },
+          "enviar_whatsapp": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enviar Whatsapp",
+            "description": "Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo."
+          },
+          "whatsapp_telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Telefono",
+            "description": "Opcional. Celular de el proveedor de la liquidación para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas."
           }
         },
         "type": "object",
@@ -4110,7 +4320,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0.0
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -4244,10 +4454,10 @@
           "secuencial": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -4260,8 +4470,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2.0,
-                "minimum": 1.0
+                "maximum": 2,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -4315,8 +4525,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 15.0,
-                "minimum": 0.0
+                "maximum": 15,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -4324,6 +4534,30 @@
             ],
             "title": "Tiempo Espera Sri",
             "description": "Opcional (1..15s). Segundos de espera no bloqueante."
+          },
+          "enviar_whatsapp": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enviar Whatsapp",
+            "description": "Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo."
+          },
+          "whatsapp_telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Telefono",
+            "description": "Opcional. Celular de el cliente de la factura modificada para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas."
           }
         },
         "type": "object",
@@ -4434,10 +4668,10 @@
           "secuencial": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -4450,8 +4684,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2.0,
-                "minimum": 1.0
+                "maximum": 2,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -4505,8 +4739,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 15.0,
-                "minimum": 0.0
+                "maximum": 15,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -4514,6 +4748,30 @@
             ],
             "title": "Tiempo Espera Sri",
             "description": "Opcional (1..15s). Segundos de espera no bloqueante."
+          },
+          "enviar_whatsapp": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enviar Whatsapp",
+            "description": "Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo."
+          },
+          "whatsapp_telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Telefono",
+            "description": "Opcional. Celular de el cliente de la factura modificada para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas."
           }
         },
         "type": "object",
@@ -4533,7 +4791,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0.0
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -4546,10 +4804,10 @@
           "plazo": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -4609,7 +4867,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -4969,7 +5227,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -5179,10 +5437,10 @@
           "secuencial": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -5195,8 +5453,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 2.0,
-                "minimum": 1.0
+                "maximum": 2,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -5250,8 +5508,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 15.0,
-                "minimum": 0.0
+                "maximum": 15,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -5259,6 +5517,30 @@
             ],
             "title": "Tiempo Espera Sri",
             "description": "Opcional (1..15s). Segundos de espera no bloqueante."
+          },
+          "enviar_whatsapp": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enviar Whatsapp",
+            "description": "Opcional. Controla el aviso por WhatsApp del comprobante autorizado. Si se omite (null) se mantiene el envío automático según el plan y la configuración de la empresa. false omite el aviso (OMITIDO_POR_USUARIO) y no agrega el campo WhatsApp en infoAdicional. true solicita el aviso con las validaciones normales: nunca fuerza el envío sin plan, cupo, consentimiento, ambiente de producción ni con consumidor final. Ningún bloqueo de WhatsApp impide la emisión ante el SRI: el motivo se informa en whatsapp_motivo."
+          },
+          "whatsapp_telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Telefono",
+            "description": "Opcional. Celular de el sujeto retenido para el aviso por WhatsApp (ej: '0991234567' o '+593991234567'). Tiene prioridad sobre los campos adicionales y el teléfono registrado. Solo se agrega como campo WhatsApp en infoAdicional en producción y si el receptor no es consumidor final. Un número no móvil o inválido se ignora sin rechazar la emisión. Nunca se devuelve en claro en las respuestas."
           }
         },
         "type": "object",

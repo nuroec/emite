@@ -84,6 +84,7 @@ writeFileSync(`factura-${autorizada.secuencial}.xml`, xml, 'utf-8');
 - `emite.comprobantes.descargarXml(idOClave)` (retorna `string` UTF-8)
 - `emite.comprobantes.descargarRide(idOClave, { formato: 'a4' | '80mm' | '58mm' })` (retorna `Uint8Array`)
 - `emite.comprobantes.reenviarCorreo(idOClave, { email })`
+- `emite.comprobantes.enviarWhatsapp(idOClave)`: reenvio del aviso por WhatsApp (API 1.2.0, maximo 2 por comprobante, solo produccion).
 - `emite.comprobantes.eliminar(idOClave)` / `anular(idOClave)` (elimina borradores `GENERADA`/`RECHAZADA`; si ya esta `AUTORIZADA`, el SRI exige Nota de Credito `04`).
 - `emite.comprobantes.esperarAutorizacion(idOClave, { timeoutMs, intervalMs, signal, lanzarEnRechazo })`
 - `emite.consultas.identificacion(numero)` (consulta RUC de 13 digitos SRI + Supercias en sociedades `'9'` o cedula de 10 digitos con minimizacion LOPDP)
